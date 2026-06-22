@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Estratégico - SYSplus MKT</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0f5ff',
+                            100: '#e5edff',
+                            200: '#cddbfe',
+                            300: '#a4bdfc',
+                            400: '#7594f9',
+                            500: '#4e6bf5',
+                            600: '#384ce6',
+                            700: '#2c3bc6',
+                            800: '#2734a1',
+                            900: '#243080',
+                            purple: '#7c3aed',
+                            purpleLight: '#8b5cf6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #f8fafc; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        .task-checkbox:checked + div {
+            text-decoration: line-through;
+            color: #94a3b8;
+            opacity: 0.6;
+        }
+        
+        @keyframes slideInRight {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        @keyframes fadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        .toast-enter { animation: slideInRight 0.3s ease-out forwards; }
+        .toast-exit { animation: fadeOut 0.3s ease-out forwards; }
+        
+        .page-section { display: none; animation: fadeIn 0.3s ease-in-out; }
+        .page-section.active { display: block; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(2px);
+            z-index: 40;
+        }
+        .sidebar-overlay.active { display: block; }
+        
+        .spin-slow {
+            animation: spin 20s linear infinite;
+        }
+        
+        /* Estilos específicos para la exportación PDF */
+        @media print {
+            @page {
+                margin: 1.5cm;
+                size: A4 portrait;
+            }
+            
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            #sidebar, header, #sidebarOverlay, button, select, input, textarea, #toastContainer {
+                display: none !important;
+            }
+            
+            .page-section:not(#section-briefing) {
+                display: none !important;
+            }
+            #section-briefing > div > div:first-child {
+                display: none !important; 
+            }
+            
+            body, main, .flex-1, #section-briefing, #section-briefing > div, #section-briefing > div > div:last-child {
+                background-color: white !important;
+                height: auto !important;
+                width: 100% !important;
+                overflow: visible !important;
+                display: block !important;
+                position: static !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            #briefingToExport {
+                box-shadow: none !important;
+                border: none !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                max-width: 100% !important;
+            }
+
+            .border-slate-200, .bg-slate-50, .bg-slate-100, .bg-brand-50\/50, .bg-blue-50\/50 {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 h-screen flex overflow-hidden selection:bg-brand-200 selection:text-brand-900">
+
+    <div id="sidebarOverlay" class="sidebar-overlay md:hidden" onclick="toggleMobileMenu()"></div>
+    
+    <aside id="sidebar" class="w-64 bg-slate-900 text-white flex-col shadow-2xl fixed md:relative z-50 h-full transform -translate-x-full md:translate-x-0 transition-transform duration-300 flex border-r border-slate-800">
+        <div class="h-20 flex items-center justify-between px-6 border-b border-slate-800 bg-slate-900/50 backdrop-blur-sm">
+            <div class="flex items-center">
+                <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-brand-500 to-brand-purple flex items-center justify-center mr-3 shadow-lg">
+                    <i class="fa-solid fa-chart-pie text-white text-sm"></i>
+                </div>
+                <span class="text-2xl font-extrabold tracking-tight">SYS<span class="text-transparent bg-clip-text bg-gradient-to-r from-brand-400 to-brand-purpleLight">plus</span></span>
+            </div>
+            <button class="md:hidden text-slate-400 hover:text-white transition-colors" onclick="toggleMobileMenu()">
+                <i class="fa-solid fa-xmark text-xl"></i>
+            </button>
+        </div>
+        
+        <div class="p-5 flex items-center space-x-3 border-b border-slate-800 bg-slate-800/20">
+            <div class="w-10 h-10 rounded-full bg-slate-800 border-2 border-brand-500 flex items-center justify-center text-sm font-bold text-brand-100 shadow-inner">
+                MD
+            </div>
+            <div>
+                <p class="text-sm font-bold text-slate-100">Marketing Digital</p>
+                <p class="text-xs text-brand-300 flex items-center font-medium">
+                    <span class="w-2 h-2 rounded-full bg-emerald-400 mr-1.5 animate-pulse"></span> Sistema Activo
+                </p>
+            </div>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-6 px-3 custom-scrollbar">
+            <p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-3 px-3">Control Operativo</p>
+            <ul class="space-y-1.5" id="navMenu">
+                <li>
+                    <button data-target="dashboard" class="w-full text-left flex items-center px-4 py-2.5 bg-gradient-to-r from-brand-600/20 to-transparent text-brand-300 font-medium rounded-lg transition-all nav-btn active">
+                        <i class="fa-solid fa-compass w-6 text-brand-400"></i> Panel de Control
+                    </button>
+                </li>
+                <li>
+                    <button data-target="planificacion" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-slate-800 text-slate-400 hover:text-slate-200 font-medium rounded-lg transition-all nav-btn">
+                        <i class="fa-solid fa-calendar-week w-6"></i> Parrilla Semanal
+                    </button>
+                </li>
+                <li>
+                    <button data-target="pauta" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-slate-800 text-slate-400 hover:text-slate-200 font-medium rounded-lg transition-all nav-btn">
+                        <i class="fa-solid fa-rocket w-6"></i> Captación & Pauta
+                    </button>
+                </li>
+                <li>
+                    <button data-target="leads" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-slate-800 text-slate-400 hover:text-slate-200 font-medium rounded-lg transition-all nav-btn">
+                        <i class="fa-solid fa-users-gear w-6"></i> Gestión de Leads
+                    </button>
+                </li>
+                <li class="pt-2 mt-2 border-t border-slate-800">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold mb-3 px-3 mt-2">Herramientas</p>
+                    <button data-target="briefing" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-slate-800 text-slate-400 hover:text-slate-200 font-medium rounded-lg transition-all nav-btn">
+                        <i class="fa-solid fa-wand-magic-sparkles w-6"></i> Briefing & IA
+                    </button>
+                </li>
+                <li>
+                    <button data-target="passwords" class="w-full text-left flex items-center px-4 py-2.5 hover:bg-slate-800 text-slate-400 hover:text-slate-200 font-medium rounded-lg transition-all nav-btn">
+                        <i class="fa-solid fa-vault w-6 text-amber-500"></i> Bóveda de Accesos
+                    </button>
+                </li>
+            </ul>
+        </nav>
+
+        <div class="p-6 border-t border-slate-800 bg-slate-900">
+            <button onclick="resetData()" class="w-full flex items-center justify-center space-x-2 text-xs font-medium text-slate-400 hover:text-brand-300 transition-colors bg-slate-800 hover:bg-slate-700 py-2 rounded-lg">
+                <i class="fa-solid fa-rotate-right"></i>
+                <span>Sincronizar Datos</span>
+            </button>
+        </div>
+    </aside>
+
+    <main class="flex-1 flex flex-col h-screen overflow-hidden bg-slate-50 relative w-full">
+        <header class="h-20 bg-white/80 backdrop-blur-md shadow-sm border-b border-slate-200 flex items-center justify-between px-4 md:px-8 z-10 shrink-0">
+            <div class="flex items-center">
+                <button onclick="toggleMobileMenu()" class="md:hidden text-slate-500 hover:text-brand-600 mr-4 focus:outline-none transition-colors">
+                    <i class="fa-solid fa-bars text-2xl"></i>
+                </button>
+                <div>
+                    <h1 class="text-xl md:text-2xl font-bold text-slate-800 tracking-tight" id="headerTitle">Panel de Control Ecosistema</h1>
+                    <p class="text-xs text-slate-500 font-medium hidden md:block">Gestión integral de presencia digital SYSplus</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-4 md:space-x-6">
+                <div class="text-sm font-semibold text-brand-700 bg-brand-50 border border-brand-100 px-3 py-1.5 rounded-lg flex items-center shadow-sm">
+                    <i class="fa-regular fa-calendar-check mr-2 hidden md:block"></i>
+                    <span id="currentDateDisplay">Cargando...</span>
+                </div>
+                <div class="relative">
+                    <button onclick="toggleNotifications()" class="text-slate-400 hover:text-brand-600 transition-colors focus:outline-none bg-slate-100 hover:bg-brand-50 p-2 rounded-full">
+                        <i class="fa-solid fa-bell text-lg"></i>
+                        <span class="absolute top-0 right-0 w-2.5 h-2.5 bg-rose-500 rounded-full border-2 border-white"></span>
+                    </button>
+                    <!-- Dropdown -->
+                    <div id="notifDropdown" class="hidden absolute right-0 mt-3 w-72 bg-white rounded-xl shadow-xl border border-slate-100 py-2 z-50 transform origin-top-right transition-all">
+                        <div class="px-4 py-2 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                            <h4 class="text-xs font-bold text-slate-500 uppercase tracking-wider">Alertas de Ecosistema</h4>
+                            <span class="bg-brand-100 text-brand-700 text-[10px] font-bold px-2 py-0.5 rounded-full">1 Nueva</span>
+                        </div>
+                        <a href="#" class="block px-4 py-3 hover:bg-slate-50 border-b border-slate-50 transition-colors">
+                            <p class="text-sm font-bold text-slate-800 flex items-center"><i class="fa-solid fa-check-double text-emerald-500 mr-2"></i> Dashboard Actualizado</p>
+                            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Las tareas de la semana y el módulo de IA han sido configurados con éxito.</p>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex-1 overflow-y-auto p-4 md:p-6 lg:p-8 relative bg-slate-50/50">
+            
+            <!-- Dashboard View -->
+            <div id="section-dashboard" class="page-section active max-w-7xl mx-auto">
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
+                    <!-- Progreso -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between hover:shadow-md transition-all group">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ejecución Diaria</p>
+                                <h3 class="text-3xl font-extrabold text-slate-800 mt-1 tracking-tight" id="kpiProgress">0%</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-brand-50 to-brand-100 flex items-center justify-center text-brand-600 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-list-check text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="w-full bg-slate-100 rounded-full h-2 mt-5 overflow-hidden">
+                            <div class="bg-gradient-to-r from-brand-500 to-brand-purple h-2 rounded-full transition-all duration-700 ease-out" id="progressBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Ecosistema -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between hover:shadow-md transition-all group">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Flujo Aprobación</p>
+                                <h3 class="text-lg font-bold text-slate-800 mt-1 leading-tight" id="kpiApproval">Pendiente</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-500 transition-colors" id="iconApproval">
+                                <i class="fa-solid fa-user-shield text-xl"></i>
+                            </div>
+                        </div>
+                        <button onclick="toggleApproval()" class="mt-4 text-sm w-full py-2 rounded-lg font-bold text-amber-700 bg-amber-50 hover:bg-amber-100 transition-colors border border-amber-200/50" id="btnApproval">
+                            Notificar a Dirección
+                        </button>
+                    </div>
+
+                    <!-- Estado Pauta -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between hover:shadow-md transition-all cursor-pointer group" onclick="navigate('pauta')">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Motor de Pauta</p>
+                                <h3 class="text-lg font-bold text-emerald-600 mt-1 leading-tight">Segmentado</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-500 group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-bullseye text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex items-center text-xs font-medium text-slate-500 bg-slate-50 p-2 rounded-lg">
+                            <i class="fa-solid fa-magnifying-glass-chart mr-2 text-emerald-500"></i> Alineado a Pymes
+                        </div>
+                    </div>
+
+                    <!-- Leads -->
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between hover:shadow-md transition-all cursor-pointer group" onclick="navigate('leads')">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-xs font-bold text-slate-400 uppercase tracking-wider">Prospectos</p>
+                                <h3 class="text-3xl font-extrabold text-slate-800 mt-1 tracking-tight" id="kpiLeadsCount">0</h3>
+                            </div>
+                            <div class="w-12 h-12 rounded-xl bg-brand-purple/10 flex items-center justify-center text-brand-purple group-hover:scale-110 transition-transform">
+                                <i class="fa-solid fa-users-viewfinder text-xl"></i>
+                            </div>
+                        </div>
+                        <div class="mt-4 flex justify-between items-center">
+                            <span class="text-xs font-semibold text-slate-500">Gestionar embudo</span>
+                            <i class="fa-solid fa-arrow-right text-brand-400 text-sm group-hover:translate-x-1 transition-transform"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+                    <!-- Operativa Semanal -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col h-[600px]">
+                        <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4 bg-white rounded-t-2xl z-10">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-800 flex items-center"><i class="fa-solid fa-list-check text-brand-500 mr-2"></i> Tareas de Marketing Digital</h2>
+                                <p class="text-xs text-slate-500 mt-1">Actividades de Lunes a Viernes - SYSplus</p>
+                            </div>
+                            <div class="flex space-x-1 bg-slate-100 p-1.5 rounded-xl overflow-x-auto" id="dayTabs"></div>
+                        </div>
+                        <div class="flex-1 overflow-y-auto p-5 scroll-smooth" id="taskContainer"></div>
+                    </div>
+
+                    <!-- Herramientas y Notas -->
+                    <div class="space-y-6">
+                        <!-- Recordatorios -->
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col h-[280px]">
+                            <div class="flex justify-between items-center mb-4">
+                                <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wider"><i class="fa-regular fa-note-sticky text-amber-500 mr-2"></i> Notas Rápidas</h2>
+                                <button onclick="showReminderModal()" class="text-brand-600 hover:bg-brand-50 w-8 h-8 rounded-lg transition-colors text-sm font-bold focus:outline-none flex items-center justify-center bg-slate-50">
+                                    <i class="fa-solid fa-plus"></i>
+                                </button>
+                            </div>
+                            <ul id="reminderList" class="space-y-3 flex-1 overflow-y-auto pr-2 custom-scrollbar">
+                                <!-- Llenado por JS -->
+                            </ul>
+                        </div>
+                        
+                        <!-- Acceso Directo IA -->
+                        <div class="bg-gradient-to-br from-slate-900 via-brand-900 to-brand-purple rounded-2xl shadow-md p-6 text-white relative overflow-hidden flex flex-col justify-between cursor-pointer hover:shadow-xl transition-all group" onclick="navigate('briefing')">
+                            <div class="absolute -right-4 -bottom-4 opacity-20 group-hover:scale-110 transition-transform duration-500">
+                                <i class="fa-solid fa-wand-magic-sparkles text-6xl"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-sm font-bold mb-2 tracking-wider uppercase text-brand-200">Generador de Briefs</h2>
+                                <p class="text-sm text-slate-200 leading-relaxed font-medium relative z-10">
+                                    Usa IA estructurada para generar ideas directas, cero poéticas y altamente visuales para enviar a la diseñadora.
+                                </p>
+                            </div>
+                            <div class="mt-4 flex items-center text-xs font-bold text-white bg-white/20 w-fit px-3 py-1.5 rounded-lg backdrop-blur-sm">
+                                Crear Brief PDF <i class="fa-solid fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Planificación -->
+            <div id="section-planificacion" class="page-section max-w-7xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 mb-6">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-2"><i class="fa-solid fa-calendar-days text-brand-500 mr-2"></i> Vista Semanal</h2>
+                    <p class="text-slate-500 text-sm mb-8">Resumen de todas las tareas configuradas.</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-5 overflow-x-auto pb-4" id="weeklyGridContainer">
+                        <!-- Llenado por JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pauta -->
+            <div id="section-pauta" class="page-section max-w-7xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 mb-6">
+                    <h2 class="text-2xl font-bold text-slate-800 mb-6"><i class="fa-solid fa-bullseye text-emerald-500 mr-2"></i> Pauta Orientada a Pymes</h2>
+                    <div class="p-6 border border-slate-100 rounded-2xl bg-slate-50 flex items-center justify-center h-48">
+                        <p class="text-slate-500 font-medium"><i class="fa-solid fa-chart-line mr-2"></i> Área reservada para integraciones de métricas Ads.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Leads -->
+            <div id="section-leads" class="page-section max-w-7xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 flex flex-col min-h-[600px]">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800"><i class="fa-solid fa-address-book text-brand-purple mr-2"></i> Base de Prospectos</h2>
+                            <p class="text-slate-500 text-sm mt-1">Empresarios buscando control gerencial.</p>
+                        </div>
+                        <button onclick="showLeadModal()" class="px-5 py-2.5 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition shadow-lg flex items-center">
+                            <i class="fa-solid fa-plus mr-2"></i> Registrar Lead
+                        </button>
+                    </div>
+
+                    <div class="flex-1 overflow-x-auto">
+                        <table class="w-full text-left border-collapse min-w-[700px]">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider">
+                                    <th class="p-4 rounded-tl-xl font-bold">Empresa / Contacto</th>
+                                    <th class="p-4 font-bold">Origen</th>
+                                    <th class="p-4 font-bold">Interés Core</th>
+                                    <th class="p-4 font-bold">Estado Etapa</th>
+                                    <th class="p-4 rounded-tr-xl font-bold text-right">Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-sm" id="leadsTableBody">
+                                <!-- Llenado por JS -->
+                            </tbody>
+                        </table>
+                        <div id="emptyLeads" class="hidden flex-col items-center justify-center py-16 text-slate-400">
+                            <div class="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-4 border-2 border-dashed border-slate-200">
+                                <i class="fa-solid fa-inbox text-3xl text-slate-300"></i>
+                            </div>
+                            <p class="font-medium text-slate-500">Sin prospectos registrados.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Briefing & IA -->
+            <div id="section-briefing" class="page-section max-w-7xl mx-auto">
+                <div class="flex flex-col lg:flex-row gap-6">
+                    
+                    <!-- Panel de Control IA -->
+                    <div class="w-full lg:w-1/3 space-y-6">
+                        <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6">
+                            <h2 class="text-xl font-bold text-slate-800 mb-2"><i class="fa-solid fa-robot text-brand-500 mr-2"></i> Generador de Brief</h2>
+                            <p class="text-slate-500 text-xs mb-6 leading-relaxed">Convierte un tema en indicaciones claras, visuales y directas para diseño utilizando IA. Cero ambigüedad.</p>
+                            
+                            <div class="space-y-5">
+                                <div>
+                                    <label class="block text-sm font-bold text-slate-700 mb-2">Tema de la Semana</label>
+                                    <input type="text" id="aiTopic" class="w-full border-2 border-slate-200 rounded-xl p-3 focus:border-brand-500 outline-none transition-colors text-sm font-medium" placeholder="Ej. Control de inventarios, Caos financiero...">
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-bold text-slate-700 mb-2">Formato a Generar</label>
+                                    <select id="aiFormat" class="w-full border-2 border-slate-200 rounded-xl p-3 focus:border-brand-500 outline-none transition-colors text-sm font-medium bg-white">
+                                        <option value="completo">Ecosistema Completo (Mix)</option>
+                                        <option value="carrusel">Carrusel Educativo (IG / FB)</option>
+                                        <option value="video">Guion Video Vertical (Reels / TikTok)</option>
+                                        <option value="linkedin">Post Artículo (LinkedIn B2B)</option>
+                                        <option value="solitario">Post Gráfico Solitario (Estático)</option>
+                                    </select>
+                                </div>
+                                
+                                <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                                    <label class="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-2"><i class="fa-solid fa-lock text-slate-300 mr-1"></i> Prompt Base Predefinido (Fijo)</label>
+                                    <p class="text-xs text-slate-600 font-medium leading-relaxed">
+                                        <span class="font-bold text-brand-600">Contexto:</span> Actúa como Director de Arte para marca B2B (SYSplus).<br>
+                                        <span class="font-bold text-brand-600">Reglas Críticas:</span> NO uses lenguaje poético. Evita metáforas literales.<br>
+                                        <span class="font-bold text-brand-600">Salida:</span> Da instrucciones directas: Formato, Referencia Visual (pantallazos, oficinas) y Frases al dolor.
+                                    </p>
+                                </div>
+
+                                <button onclick="generateBrief()" id="btnGenerate" class="w-full py-3.5 bg-brand-600 text-white text-sm font-bold rounded-xl hover:bg-brand-700 transition shadow-lg shadow-brand-500/30 flex justify-center items-center">
+                                    <i class="fa-solid fa-wand-magic-sparkles mr-2"></i> Estructurar con IA
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Panel de Resultados / Canvas PDF -->
+                    <div class="w-full lg:w-2/3">
+                        
+                        <!-- Estado de Carga -->
+                        <div id="aiLoading" class="hidden bg-white rounded-2xl shadow-sm border border-slate-100 p-16 flex flex-col items-center justify-center h-full min-h-[400px]">
+                            <div class="w-16 h-16 border-4 border-brand-100 border-t-brand-600 rounded-full animate-spin mb-6"></div>
+                            <h3 class="text-lg font-bold text-slate-800">Analizando y estructurando con Gemini...</h3>
+                            <p class="text-sm text-slate-500 mt-2">Aplicando reglas de diseño y evitando copys poéticos.</p>
+                        </div>
+
+                        <!-- Estado Inicial -->
+                        <div id="aiInitial" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-16 flex flex-col items-center justify-center h-full min-h-[400px] border-dashed border-2">
+                            <div class="w-20 h-20 bg-brand-50 rounded-full flex items-center justify-center mb-4">
+                                <i class="fa-solid fa-brain text-3xl text-brand-400"></i>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-700">Listo para generar con IA</h3>
+                            <p class="text-sm text-slate-500 mt-2 text-center max-w-sm">Ingresa el tema a la izquierda y el modelo Gemini Flash estructurará un documento listo para diseño.</p>
+                        </div>
+
+                        <!-- Resultado Brief (Exportable) -->
+                        <div id="briefResult" class="hidden flex flex-col">
+                            <div class="flex justify-end mb-4">
+                                <button onclick="exportBriefToPDF()" class="px-4 py-2.5 bg-slate-900 text-white text-sm font-bold rounded-xl hover:bg-slate-800 transition shadow-md flex items-center">
+                                    <i class="fa-solid fa-file-pdf mr-2 text-rose-400"></i> Guardar PDF (Texto Copiable)
+                                </button>
+                            </div>
+                            
+                            <!-- Contenedor exacto que se volverá PDF -->
+                            <div id="briefingToExport" class="bg-white rounded-xl border border-slate-200 p-8 shadow-sm">
+                                <!-- Cabecera Brief -->
+                                <div class="border-b-2 border-slate-900 pb-4 mb-6 flex justify-between items-end">
+                                    <div>
+                                        <p class="text-[10px] font-black tracking-widest text-brand-600 uppercase mb-1">Briefing de Contenido Organizánico</p>
+                                        <h1 class="text-3xl font-black text-slate-900 leading-tight">Dirección de Arte<br>SYSplus</h1>
+                                    </div>
+                                    <div class="text-right">
+                                        <p class="text-xs font-bold text-slate-500">Fecha: <span id="briefDate" class="text-slate-800"></span></p>
+                                        <p class="text-sm font-bold text-slate-800 mt-1" id="briefTopicTitle">Tema: -</p>
+                                        <p class="text-[10px] font-bold text-brand-500 mt-0.5 bg-brand-50 inline-block px-2 py-0.5 rounded" id="briefFormatBadge">Formato: -</p>
+                                    </div>
+                                </div>
+
+                                <!-- Instrucciones Generales -->
+                                <div class="bg-slate-50 p-3 rounded-lg border border-slate-200 mb-6 flex gap-4 items-start">
+                                    <div class="bg-white p-1.5 rounded shadow-sm border border-slate-100 flex gap-1">
+                                        <div class="w-4 h-4 rounded-full bg-brand-600"></div>
+                                        <div class="w-4 h-4 rounded-full bg-brand-purple"></div>
+                                    </div>
+                                    <div>
+                                        <h3 class="text-sm font-bold text-slate-900">Guía Visual (Recordatorio)</h3>
+                                        <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+                                            Identidad SYSplus estándar (Azules/Morados). Cero ilustraciones infantiles, priorizar fotos reales (Pymes/Bodegas) y pantallazos limpios del sistema (UI).
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <!-- Piezas Generadas (Inyectadas por IA) -->
+                                <div class="space-y-6" id="briefPiecesContainer">
+                                    <!-- Aquí se inyectan las piezas -->
+                                </div>
+                                
+                                <div class="mt-8 pt-4 border-t border-slate-200 text-center text-[11px] font-black text-slate-400 uppercase tracking-widest">
+                                    BRIEF DISEÑO <span class="mx-2 font-normal">|</span> Generado por SYSplus AI (Gemini)
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sección: Bóveda de Accesos y Contraseñas -->
+            <div id="section-passwords" class="page-section max-w-7xl mx-auto">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 md:p-8 mb-6">
+                    <!-- Cabecera y Reglas de Seguridad -->
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-8 gap-4 border-b border-slate-100 pb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800"><i class="fa-solid fa-vault text-amber-500 mr-2"></i> Bóveda de Accesos Corporativos</h2>
+                            <p class="text-slate-500 text-sm mt-1">Entrega de accesos y herramientas de mercadeo. <span class="font-bold text-slate-700 bg-slate-100 px-2 py-0.5 rounded ml-1">Responsable: Valentina Tibocha López</span></p>
+                        </div>
+                        <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl max-w-md w-full shadow-sm">
+                            <p class="text-[10px] font-bold text-amber-800 uppercase tracking-wider mb-1.5"><i class="fa-solid fa-triangle-exclamation mr-1"></i> Políticas Generales de Uso (Importante)</p>
+                            <ul class="text-[10px] text-amber-700 list-disc pl-4 space-y-1 font-medium">
+                                <li>Mantener total confidencialidad, no compartir con terceros.</li>
+                                <li>Mantener organizada la información en Drive y hacer seguimiento diario a pauta/redes.</li>
+                                <li>Informar cualquier novedad a gerencia y no modificar configuraciones críticas sin autorización.</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Contenedor Grid de Credenciales -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5" id="credentialsContainer">
+                        <!-- Generado dinámicamente por JS -->
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modales -->
+    <div id="reminderModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[60] transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden border border-slate-100">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-thumbtack text-brand-500 mr-2 transform -rotate-45"></i> Nuevo Apunte</h3>
+                <button onclick="closeReminderModal()" class="text-slate-400 hover:text-slate-600 bg-white hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6">
+                <textarea id="reminderText" rows="3" class="w-full border-2 border-slate-200 rounded-xl p-3 focus:ring-0 focus:border-brand-500 outline-none transition-all resize-none text-sm font-medium" placeholder="Escribe aquí..."></textarea>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 flex justify-end space-x-3 border-t border-slate-100">
+                <button onclick="closeReminderModal()" class="px-5 py-2 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50">Cancelar</button>
+                <button onclick="saveReminder()" class="px-5 py-2 text-sm font-bold text-white bg-brand-600 rounded-xl hover:bg-brand-700 shadow-md">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="leadModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center z-[60] transition-opacity">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden border border-slate-100">
+            <div class="px-6 py-5 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                <h3 class="text-lg font-bold text-slate-800"><i class="fa-solid fa-user-plus text-brand-purple mr-2"></i> Ingresar Prospecto</h3>
+                <button onclick="closeLeadModal()" class="text-slate-400 hover:text-slate-600 bg-white hover:bg-slate-100 w-8 h-8 rounded-full flex items-center justify-center transition-colors"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <input type="text" id="leadName" class="w-full border-2 border-slate-200 rounded-xl p-3 text-sm font-medium focus:border-brand-500 outline-none" placeholder="Nombre y Empresa">
+                <div class="grid grid-cols-2 gap-4">
+                    <select id="leadSource" class="w-full border-2 border-slate-200 rounded-xl p-3 text-sm font-medium bg-white focus:border-brand-500 outline-none">
+                        <option value="Meta Ads">Meta Ads</option>
+                        <option value="LinkedIn">LinkedIn</option>
+                        <option value="Orgánico">Orgánico</option>
+                    </select>
+                    <select id="leadInterest" class="w-full border-2 border-slate-200 rounded-xl p-3 text-sm font-medium bg-white focus:border-brand-500 outline-none">
+                        <option value="Inventario">Inventario</option>
+                        <option value="Facturación">Facturación</option>
+                        <option value="Control General">Control General</option>
+                    </select>
+                </div>
+            </div>
+            <div class="px-6 py-4 bg-slate-50 flex justify-end space-x-3 border-t border-slate-100">
+                <button onclick="closeLeadModal()" class="px-5 py-2 text-sm font-bold text-slate-600 bg-white border border-slate-200 rounded-xl hover:bg-slate-50">Cancelar</button>
+                <button onclick="saveLead()" class="px-5 py-2 text-sm font-bold text-white bg-slate-900 rounded-xl hover:bg-slate-800 shadow-md">Guardar</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="toastContainer" class="fixed bottom-6 right-6 z-[100] flex flex-col space-y-3 pointer-events-none"></div>
+
+    <script>
+        // --- API & AI CONFIGURATION ---
+        const apiKey = ""; // Gemini API Key provista por el entorno
+
+        // --- DATA STATE ---
+        const defaultSchedule = {
+            "Lunes": [
+                { id: "l1", title: "Revisión de contenido", desc: "Revisar piezas programadas para publicación.", time: "15 min", icon: "fa-eye", completed: false },
+                { id: "l2", title: "Envío para aprobación", desc: "Enviar piezas a José y Nidia para validación.", time: "15 min", icon: "fa-paper-plane", tag: "Flujo", tagColor: "bg-amber-100 text-amber-800 border border-amber-200", completed: false },
+                { id: "l3", title: "Ajustes de contenido", desc: "Realizar correcciones solicitadas.", time: "30 min", icon: "fa-pen-nib", completed: false },
+                { id: "l4", title: "Publicación de contenido", desc: "Publicar piezas aprobadas.", time: "1 hora", icon: "fa-share-nodes", completed: false },
+                { id: "l8", title: "Subir pauta meta", desc: "Activar campañas.", time: "1 hora", icon: "fa-bullseye", tag: "Ads", tagColor: "bg-emerald-100 text-emerald-800 border border-emerald-200", completed: false }
+            ],
+            "Martes": [
+                { id: "m1", title: "Revisión y publicación de contenido", desc: "Mismo proceso del lunes.", time: "1 h 30 min", icon: "fa-rotate", completed: false },
+                { id: "m2", title: "Desarrollo tema blog", desc: "Investigar y estructurar contenido.", time: "30 min", icon: "fa-file-lines", completed: false }
+            ],
+            "Miércoles": [
+                { id: "x1", title: "Revisión y publicación de contenido", desc: "Mismo proceso del lunes.", time: "1 h 30 min", icon: "fa-rotate", completed: false },
+                { id: "x2", title: "Parrilla de contenido semanal", desc: "Planificación de la siguiente semana.", time: "3 horas", icon: "fa-calendar-check", tag: "Estrategia", tagColor: "bg-purple-100 text-purple-800 border border-purple-200", completed: false }
+            ],
+            "Jueves": [
+                { id: "j1", title: "Revisión y publicación de contenido", desc: "Mismo proceso del lunes.", time: "1 h 30 min", icon: "fa-rotate", completed: false },
+                { id: "j6", title: "Seguimiento de pauta", desc: "Revisar rendimiento de campañas.", time: "20 min", icon: "fa-magnifying-glass-chart", tag: "Métricas", tagColor: "bg-emerald-100 text-emerald-800 border border-emerald-200", completed: false }
+            ],
+            "Viernes": [
+                { id: "v0", title: "Flexibilidad de Viernes", desc: "Depende del contenido adicional solicitado por el equipo.", time: "-", icon: "fa-circle-info", isInfo: true },
+                { id: "v1", title: "Material de apoyo", desc: "Desarrollar PPT, piezas gráficas u otros recursos.", time: "2 a 3 horas", icon: "fa-briefcase", completed: false }
+            ]
+        };
+
+        const defaultReminders = [{ id: 1, text: "Recordar no ser poéticos en los copys, ir directo al dolor del cliente." }];
+        const defaultLeads = [{ id: 1, name: "Ferretería La Tuerca", source: "Meta Ads", interest: "Inventario", status: "Nuevo" }];
+
+        const credentialsData = [
+            { id: 'zoho', name: 'ZOHO CRM', icon: 'fa-handshake', isBrand: false, color: 'text-blue-500', bg: 'bg-blue-50', border: 'border-blue-100', link: 'https://crm.zoho.com/', user: 'valentina.tibocha@sysplus.com.co', pass: 'Va@1000470260', notes: ['Seguimiento de clientes y oportunidades.', 'Gestión de actividades comerciales.', 'Envío y seguimiento de correos.', 'Comunicación con la diseñadora.', 'Revisión de tareas y procesos del área de mercadeo.'] },
+            { id: 'gmail', name: 'Gmail Corporativo', icon: 'fa-google', isBrand: true, color: 'text-rose-500', bg: 'bg-rose-50', border: 'border-rose-100', link: 'https://mail.google.com/', user: 'mercadeosyspluss@gmail.com', pass: 'Mercadeo2025**', notes: ['Gestión del correo principal de mercadeo.', 'Acceso a Google Drive.', 'Creación de carpetas para compartir contenido semanal con diseño.', 'Acceso a Google Ads.', 'Descarga de facturación mensual.', 'Seguimiento de campañas activas.'] },
+            { id: 'chatgpt', name: 'ChatGPT', icon: 'fa-robot', isBrand: false, color: 'text-emerald-500', bg: 'bg-emerald-50', border: 'border-emerald-100', link: 'https://chatgpt.com/', user: 'mercadeosyspluss@gmail.com', pass: 'Log in con Google', notes: ['Creación de copys.', 'Redacción de correos.', 'Apoyo en estrategias de marketing.', 'Desarrollo de contenidos.'] },
+            { id: 'elevenlabs', name: 'ElevenLabs', icon: 'fa-microphone-lines', isBrand: false, color: 'text-slate-800', bg: 'bg-slate-100', border: 'border-slate-200', link: 'https://elevenlabs.io/', user: 'mercadeosyspluss@gmail.com', pass: 'Log in con Google', notes: ['Generación de voces para videos.', 'Creación de audios para campañas y contenidos.'] },
+            { id: 'canva', name: 'Canva', icon: 'fa-palette', isBrand: false, color: 'text-cyan-500', bg: 'bg-cyan-50', border: 'border-cyan-100', link: 'https://www.canva.com/', user: 'mercadeosyspluss@gmail.com', pass: 'Mercadeo2025*', notes: ['Diseño y edición de piezas gráficas.', 'Consulta de plantillas corporativas.', 'Desarrollo de contenido para redes sociales.'] },
+            { id: 'googleads', name: 'Google Ads', icon: 'fa-rectangle-ad', isBrand: false, color: 'text-amber-500', bg: 'bg-amber-50', border: 'border-amber-100', link: 'https://ads.google.com/', user: 'mercadeosyspluss@gmail.com', pass: 'Log in con Google', notes: ['Seguimiento de campañas.', 'Revisión de métricas.', 'Descarga de facturas.', 'Monitoreo de inversión publicitaria.'] },
+            { id: 'youtube', name: 'YouTube', icon: 'fa-youtube', isBrand: true, color: 'text-rose-600', bg: 'bg-rose-50', border: 'border-rose-100', link: 'https://studio.youtube.com/', user: 'mercadeosyspluss@gmail.com', pass: 'Sysplus2025**', notes: ['Administración del canal.', 'Publicación y gestión de videos.'] },
+            { id: 'linkedin', name: 'LinkedIn', icon: 'fa-linkedin', isBrand: true, color: 'text-blue-700', bg: 'bg-blue-50', border: 'border-blue-100', link: 'https://www.linkedin.com/', user: 'soportesyspluscol@gmail.com', pass: 'Mercadeo2026*', notes: ['Administración de la página empresarial.', 'Publicación de contenido corporativo.'] },
+            { id: 'instagram', name: 'Instagram', icon: 'fa-instagram', isBrand: true, color: 'text-fuchsia-500', bg: 'bg-fuchsia-50', border: 'border-fuchsia-100', link: 'https://www.instagram.com/', user: 'Sysplusco', pass: '8301431502025', notes: ['Publicación de contenido.', 'Gestión de mensajes y comentarios.', 'Seguimiento de interacción con usuarios.'] },
+            { id: 'facebook', name: 'Facebook', icon: 'fa-facebook', isBrand: true, color: 'text-blue-600', bg: 'bg-blue-50', border: 'border-blue-100', link: 'https://business.facebook.com/', user: 'SYSplus (Software y Servicios Informáticos)', pass: '8301431502025', notes: ['Administración de la página empresarial.', 'Gestión de campañas y contenido.'] }
+        ];
+
+        let sysplusSchedule = JSON.parse(localStorage.getItem('sysplus_core_tasks_v5')) || defaultSchedule;
+        let reminders = JSON.parse(localStorage.getItem('sysplus_core_reminders_v5')) || defaultReminders;
+        let leads = JSON.parse(localStorage.getItem('sysplus_core_leads_v5')) || defaultLeads;
+        let approvalState = parseInt(localStorage.getItem('sysplus_core_approval_v5')) || 0;
+        
+        const days = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes"];
+        let currentActiveDay = "Lunes";
+        
+        // --- INITIALIZATION ---
+        function initApp() {
+            const options = { weekday: 'long', year: 'numeric', month: 'short', day: 'numeric' };
+            document.getElementById('currentDateDisplay').textContent = new Date().toLocaleDateString('es-ES', options).replace(/^\w/, c => c.toUpperCase());
+            const jsDay = new Date().getDay(); 
+            currentActiveDay = (jsDay >= 1 && jsDay <= 5) ? days[jsDay - 1] : "Lunes";
+
+            renderTabs(); renderTasks(currentActiveDay); renderReminders(); renderLeads(); updateApprovalUI(); renderWeeklyGrid(); renderCredentials(); setupNavigation();
+        }
+
+        function saveData() {
+            localStorage.setItem('sysplus_core_tasks_v5', JSON.stringify(sysplusSchedule));
+            localStorage.setItem('sysplus_core_reminders_v5', JSON.stringify(reminders));
+            localStorage.setItem('sysplus_core_leads_v5', JSON.stringify(leads));
+            localStorage.setItem('sysplus_core_approval_v5', approvalState);
+        }
+
+        function resetData() {
+            showToast("Sincronizando base de datos local...", "success");
+            localStorage.clear();
+            setTimeout(() => { location.reload(); }, 800);
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div');
+            
+            const isError = type === 'error';
+            const bgColor = isError ? 'bg-rose-900' : 'bg-slate-800';
+            const iconBg = isError ? 'bg-rose-500/20 text-rose-400' : 'bg-emerald-500/20 text-emerald-400';
+            const icon = isError ? 'fa-xmark' : 'fa-check';
+            
+            toast.className = `${bgColor} text-white px-5 py-3.5 rounded-xl shadow-2xl text-sm font-bold flex items-center toast-enter pointer-events-auto border border-slate-700`;
+            toast.innerHTML = `<div class="w-6 h-6 rounded-full ${iconBg} flex items-center justify-center mr-3"><i class="fa-solid ${icon} text-xs"></i></div> ${message}`;
+            container.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.replace('toast-enter', 'toast-exit');
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // --- UI FUNCTIONS ---
+        function renderTabs() {
+            const tabsContainer = document.getElementById('dayTabs');
+            tabsContainer.innerHTML = '';
+            days.forEach(day => {
+                const isActive = day === currentActiveDay;
+                const btn = document.createElement('button');
+                btn.className = `px-4 py-2 text-xs font-bold rounded-lg transition-all whitespace-nowrap ${isActive ? 'bg-white text-brand-600 shadow-sm border border-slate-200' : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/50'}`;
+                btn.textContent = day;
+                btn.onclick = () => { currentActiveDay = day; renderTabs(); renderTasks(day); };
+                tabsContainer.appendChild(btn);
+            });
+        }
+
+        function renderTasks(day) {
+            const container = document.getElementById('taskContainer');
+            container.innerHTML = '';
+            const tasks = sysplusSchedule[day];
+            
+            if (tasks[0].isInfo) {
+                container.innerHTML += `
+                    <div class="mb-5 bg-gradient-to-r from-brand-50 to-white border border-brand-100 p-4 rounded-xl flex gap-3 shadow-sm">
+                        <div class="mt-0.5"><i class="fa-solid fa-circle-info text-brand-500 bg-brand-100 p-1.5 rounded-full text-xs"></i></div>
+                        <div>
+                            <h4 class="font-bold text-brand-900 text-sm">${tasks[0].title}</h4>
+                            <p class="text-xs text-brand-700 font-medium mt-1 leading-relaxed">${tasks[0].desc}</p>
+                        </div>
+                    </div>`;
+            }
+
+            const taskList = document.createElement('div');
+            taskList.className = 'space-y-3 pb-8';
+
+            tasks.forEach((task, index) => {
+                if (task.isInfo) return;
+                const tagHtml = task.tag ? `<span class="ml-2 px-2 py-0.5 rounded-md text-[10px] font-bold ${task.tagColor}">${task.tag}</span>` : '';
+                taskList.innerHTML += `
+                    <label class="group flex items-start gap-3 p-4 rounded-xl border-2 ${task.completed ? 'bg-slate-50 border-slate-100' : 'bg-white border-slate-100 hover:border-brand-300'} transition-all cursor-pointer relative shadow-sm">
+                        <div class="flex items-center h-6 mt-0.5">
+                            <input type="checkbox" class="task-checkbox w-5 h-5 text-brand-600 rounded border-slate-300 focus:ring-brand-500 transition-colors" 
+                                ${task.completed ? 'checked' : ''} onchange="toggleTask('${day}', ${index}, this.checked)">
+                        </div>
+                        <div class="flex-1 ${task.completed ? 'opacity-50' : ''} transition-opacity">
+                            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2 md:gap-0">
+                                <h4 class="text-sm font-bold text-slate-800 flex items-center"><i class="fa-solid ${task.icon} text-slate-400 mr-2 w-5 text-center"></i> ${task.title} ${tagHtml}</h4>
+                                <span class="text-[11px] font-bold text-slate-500 bg-slate-100 px-2 py-1 rounded-md inline-flex items-center w-fit"><i class="fa-regular fa-clock mr-1.5"></i> ${task.time}</span>
+                            </div>
+                            <p class="text-xs text-slate-500 font-medium mt-2 leading-relaxed ml-7 border-l-2 border-slate-100 pl-3 group-hover:border-brand-200 transition-colors">${task.desc}</p>
+                        </div>
+                    </label>`;
+            });
+
+            container.appendChild(taskList); updateProgressKPI(); renderWeeklyGrid();
+        }
+
+        function toggleTask(day, index, isChecked) { sysplusSchedule[day][index].completed = isChecked; saveData(); renderTasks(day); }
+
+        function updateProgressKPI() {
+            let total = 0, completed = 0;
+            sysplusSchedule[currentActiveDay].forEach(task => { if(!task.isInfo) { total++; if(task.completed) completed++; } });
+            const percentage = total === 0 ? 0 : Math.round((completed / total) * 100);
+            document.getElementById('kpiProgress').textContent = `${percentage}%`;
+            
+            const bar = document.getElementById('progressBar');
+            bar.style.width = `${percentage}%`;
+            bar.className = percentage === 100 ? "bg-emerald-500 h-2 rounded-full transition-all duration-700 ease-out" : "bg-gradient-to-r from-brand-500 to-brand-purple h-2 rounded-full transition-all duration-700 ease-out";
+        }
+
+        function updateApprovalUI() {
+            const btn = document.getElementById('btnApproval');
+            const kpi = document.getElementById('kpiApproval');
+            const icon = document.getElementById('iconApproval');
+            
+            if (approvalState === 0) { kpi.textContent = "Pendiente"; kpi.className = "text-lg font-bold text-slate-800 mt-1 leading-tight"; icon.className = "w-12 h-12 rounded-xl bg-amber-50 flex items-center justify-center text-amber-500"; btn.innerHTML = "Notificar a Dirección"; }
+            else if (approvalState === 1) { kpi.textContent = "En Revisión"; kpi.className = "text-lg font-bold text-brand-600 mt-1 leading-tight"; icon.className = "w-12 h-12 rounded-xl bg-brand-50 flex items-center justify-center text-brand-500 animate-pulse"; btn.innerHTML = "Marcar Aprobado"; }
+            else { kpi.textContent = "Aprobadas"; kpi.className = "text-lg font-bold text-emerald-600 mt-1 leading-tight"; icon.className = "w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center text-emerald-500"; btn.innerHTML = "Reiniciar"; }
+        }
+
+        function toggleApproval() { approvalState = (approvalState + 1) % 3; saveData(); updateApprovalUI(); }
+
+        // Reminders & Leads 
+        function renderReminders() {
+            const ul = document.getElementById('reminderList'); ul.innerHTML = '';
+            reminders.forEach(rem => {
+                ul.innerHTML += `<li class="bg-slate-50 text-xs font-medium p-3.5 rounded-xl border border-slate-100 flex justify-between items-start group">
+                    <div class="flex items-start gap-2 flex-1"><i class="fa-solid fa-circle text-[6px] text-amber-400 mt-1.5"></i> <span class="text-slate-700 leading-relaxed pr-2">${rem.text}</span></div>
+                    <button onclick="deleteReminder(${rem.id})" class="text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 p-1"><i class="fa-solid fa-trash-can"></i></button>
+                </li>`;
+            });
+        }
+        function showReminderModal() { document.getElementById('reminderModal').classList.remove('hidden'); document.getElementById('reminderModal').classList.add('flex'); }
+        function closeReminderModal() { document.getElementById('reminderModal').classList.add('hidden'); document.getElementById('reminderModal').classList.remove('flex'); document.getElementById('reminderText').value = ''; }
+        function saveReminder() { const text = document.getElementById('reminderText').value.trim(); if (text) { reminders.unshift({ id: Date.now(), text }); saveData(); renderReminders(); closeReminderModal(); } }
+        function deleteReminder(id) { reminders = reminders.filter(r => r.id !== id); saveData(); renderReminders(); }
+
+        function renderLeads() {
+            const tbody = document.getElementById('leadsTableBody'); const emptyState = document.getElementById('emptyLeads'); tbody.innerHTML = '';
+            document.getElementById('kpiLeadsCount').textContent = leads.length;
+            if (leads.length === 0) { emptyState.classList.remove('hidden'); emptyState.classList.add('flex'); } else {
+                emptyState.classList.add('hidden'); emptyState.classList.remove('flex');
+                leads.forEach(lead => {
+                    tbody.innerHTML += `<tr class="border-b border-slate-50 hover:bg-slate-50">
+                        <td class="p-4 font-bold text-slate-800">${lead.name}</td><td class="p-4 text-xs text-slate-500">${lead.source}</td><td class="p-4 text-slate-600 font-medium">${lead.interest}</td>
+                        <td class="p-4 text-xs font-bold text-slate-500">${lead.status}</td><td class="p-4 text-right"><button onclick="deleteLead(${lead.id})" class="text-slate-300 hover:text-rose-500"><i class="fa-solid fa-trash"></i></button></td>
+                    </tr>`;
+                });
+            }
+        }
+        function showLeadModal() { document.getElementById('leadModal').classList.remove('hidden'); document.getElementById('leadModal').classList.add('flex'); }
+        function closeLeadModal() { document.getElementById('leadModal').classList.add('hidden'); document.getElementById('leadModal').classList.remove('flex'); document.getElementById('leadName').value = ''; }
+        function saveLead() { const name = document.getElementById('leadName').value.trim(); if (name) { leads.unshift({ id: Date.now(), name, source: document.getElementById('leadSource').value, interest: document.getElementById('leadInterest').value, status: "Nuevo" }); saveData(); renderLeads(); closeLeadModal(); } }
+        function deleteLead(id) { leads = leads.filter(l => l.id !== id); saveData(); renderLeads(); }
+
+        function renderWeeklyGrid() {
+            const container = document.getElementById('weeklyGridContainer'); container.innerHTML = '';
+            days.forEach(day => {
+                const col = document.createElement('div'); col.className = "bg-slate-50/50 rounded-2xl p-5 border border-slate-100 min-w-[260px] flex-1";
+                col.innerHTML = `<h3 class="font-black text-slate-800 text-center mb-4 pb-3 border-b border-slate-200 uppercase tracking-widest text-xs">${day}</h3>`;
+                const taskList = document.createElement('div'); taskList.className = "space-y-2.5";
+                sysplusSchedule[day].forEach((task, index) => {
+                    if(task.isInfo) return;
+                    taskList.innerHTML += `<div class="p-3 rounded-xl bg-white border-2 ${task.completed ? 'border-transparent bg-slate-50/50 opacity-60' : 'border-slate-100'} text-xs cursor-pointer" onclick="toggleTaskGlobal('${day}', ${index})">
+                        <div class="flex items-start gap-2.5"><i class="fa-solid ${task.completed ? 'fa-circle-check text-emerald-400' : 'fa-circle-dot text-slate-300'} mt-0.5"></i> <span class="${task.completed ? 'line-through text-slate-400' : 'text-slate-700 font-bold'}">${task.title}</span></div>
+                    </div>`;
+                });
+                col.appendChild(taskList); container.appendChild(col);
+            });
+        }
+        function toggleTaskGlobal(day, index) { sysplusSchedule[day][index].completed = !sysplusSchedule[day][index].completed; saveData(); renderWeeklyGrid(); if(day === currentActiveDay) renderTasks(day); }
+
+        function renderCredentials() {
+            const container = document.getElementById('credentialsContainer');
+            if(!container) return;
+            container.innerHTML = '';
+            
+            credentialsData.forEach(cred => {
+                const iconPrefix = cred.isBrand ? 'fa-brands' : 'fa-solid';
+                const notesHtml = cred.notes.map(note => `<li>${note}</li>`).join('');
+                
+                container.innerHTML += `
+                    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between hover:shadow-md hover:border-brand-200 transition-all group">
+                        <!-- Cabecera Tarjeta -->
+                        <div class="flex justify-between items-start mb-4">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl ${cred.bg} flex items-center justify-center ${cred.color} border ${cred.border}">
+                                    <i class="${iconPrefix} ${cred.icon} text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="text-sm font-bold text-slate-800">${cred.name}</h3>
+                                    <a href="${cred.link}" target="_blank" class="text-[10px] font-bold text-brand-500 hover:text-brand-600 flex items-center mt-0.5 transition-colors">
+                                        Ir al Login Directo <i class="fa-solid fa-arrow-up-right-from-square ml-1"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Inputs y Copiar -->
+                        <div class="space-y-2.5 mb-4 flex-1">
+                            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100 relative group/copy">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Usuario / Correo</p>
+                                <p class="text-xs font-medium text-slate-700 font-mono pr-6 overflow-hidden text-ellipsis whitespace-nowrap">${cred.user}</p>
+                                <button onclick="copyToClipboardText('${cred.user}')" class="absolute top-1/2 -translate-y-1/2 right-2.5 text-slate-400 hover:text-brand-500 opacity-0 group-hover/copy:opacity-100 transition-opacity bg-slate-50 pl-1" title="Copiar Usuario">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-100 relative group/copy">
+                                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-0.5">Contraseña</p>
+                                <p class="text-xs font-medium text-slate-700 font-mono pr-6 blur-[5px] hover:blur-none transition-all duration-300 cursor-pointer" onclick="copyToClipboardText('${cred.pass}')" title="Pasa el mouse para ver / Clic para copiar">${cred.pass}</p>
+                                <button onclick="copyToClipboardText('${cred.pass}')" class="absolute top-1/2 -translate-y-1/2 right-2.5 text-slate-400 hover:text-brand-500 opacity-0 group-hover/copy:opacity-100 transition-opacity bg-slate-50 pl-1" title="Copiar Contraseña">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- Uso y Notas -->
+                        <div class="pt-3 border-t border-slate-100">
+                            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5"><i class="fa-solid fa-circle-info text-slate-300 mr-1"></i> Uso y Observaciones</p>
+                            <ul class="text-[11px] text-slate-500 list-disc pl-4 space-y-1 leading-relaxed">
+                                ${notesHtml}
+                            </ul>
+                        </div>
+                    </div>
+                `;
+            });
+        }
+
+        function copyToClipboardText(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => showToast('Copiado al portapapeles con éxito.', 'success'));
+            } else {
+                // Fallback para iFrames/entornos no seguros
+                const textarea = document.createElement("textarea");
+                textarea.value = text;
+                textarea.style.position = "absolute";
+                textarea.style.opacity = "0";
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand("copy");
+                document.body.removeChild(textarea);
+                showToast('Copiado al portapapeles con éxito.', 'success');
+            }
+        }
+
+        function setupNavigation() {
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    navigate(e.currentTarget.getAttribute('data-target'));
+                    navButtons.forEach(b => {
+                        b.classList.remove('bg-gradient-to-r', 'from-brand-600/20', 'to-transparent', 'text-brand-300', 'active');
+                        b.classList.add('hover:bg-slate-800', 'text-slate-400');
+                        b.querySelector('i').classList.remove('text-brand-400');
+                    });
+                    e.currentTarget.classList.remove('hover:bg-slate-800', 'text-slate-400');
+                    e.currentTarget.classList.add('bg-gradient-to-r', 'from-brand-600/20', 'to-transparent', 'text-brand-300', 'active');
+                    e.currentTarget.querySelector('i').classList.add('text-brand-400');
+                    if(window.innerWidth < 768) toggleMobileMenu();
+                });
+            });
+        }
+
+        function navigate(pageId) {
+            document.querySelectorAll('.page-section').forEach(page => page.classList.remove('active'));
+            document.getElementById(`section-${pageId}`).classList.add('active');
+            const titles = { 'dashboard': 'Panel de Control Ecosistema', 'planificacion': 'Planificación Semanal', 'pauta': 'Captación Meta Ads', 'leads': 'Base de Prospectos', 'briefing': 'Briefing AI & Diseño', 'passwords': 'Bóveda de Accesos' };
+            document.getElementById('headerTitle').textContent = titles[pageId] || titles['dashboard'];
+        }
+
+        function toggleMobileMenu() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebarOverlay').classList.toggle('active'); }
+        function toggleNotifications() { document.getElementById('notifDropdown').classList.toggle('hidden'); }
+        window.addEventListener('click', e => { if (!e.target.closest('.fa-bell') && !e.target.closest('#notifDropdown')) document.getElementById('notifDropdown').classList.add('hidden'); });
+
+        // --- GEMINI AI INTEGRATION ---
+        
+        const delay = ms => new Promise(res => setTimeout(res, ms));
+        
+        async function fetchWithRetry(url, options, retries = 5) {
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (!response.ok) throw new Error(`Error de API: ${response.status}`);
+                    return await response.json();
+                } catch (e) {
+                    if (i === retries - 1) throw e;
+                    await delay(delays[i]);
+                }
+            }
+        }
+
+        async function callGemini(topic, format) {
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`;
+            
+            const prompt = `Actúa como Director de Arte B2B para la marca SYSplus (Software ERP para Pymes).
+Tema solicitado: "${topic}".
+Formato solicitado: "${format}".
+Reglas:
+1. No uses lenguaje poético o romántico. Evita metáforas literales extrañas.
+2. Sé directo, ve al dolor del cliente (caos financiero, pérdida de inventario, desorden).
+3. Instrucciones visuales claras: Prioriza fotos reales de oficinas/bodegas o pantallazos (mockups) de la interfaz del software. Colores de la marca: Azules y Morados.
+4. Genera el contenido estrictamente necesario para rellenar la estructura JSON solicitada.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            carrusel: {
+                                type: "ARRAY",
+                                description: "Generar solo si el formato es carrusel o completo",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        slideName: { type: "STRING" },
+                                        visual: { type: "STRING" },
+                                        copy: { type: "STRING" }
+                                    }
+                                }
+                            },
+                            video: {
+                                type: "OBJECT",
+                                description: "Generar solo si el formato es video o completo",
+                                properties: {
+                                    visuals: { type: "ARRAY", items: { type: "STRING" } },
+                                    script: {
+                                        type: "ARRAY",
+                                        items: {
+                                            type: "OBJECT",
+                                            properties: {
+                                                timestampSegment: { type: "STRING" },
+                                                text: { type: "STRING" }
+                                            }
+                                        }
+                                    }
+                                }
+                            },
+                            linkedin: {
+                                type: "OBJECT",
+                                description: "Generar solo si el formato es linkedin o completo",
+                                properties: {
+                                    infographic: { type: "ARRAY", items: { type: "STRING" } },
+                                    post: { type: "ARRAY", items: { type: "STRING" } }
+                                }
+                            },
+                            solitario: {
+                                type: "OBJECT",
+                                description: "Generar solo si el formato es solitario o completo",
+                                properties: {
+                                    visuals: { type: "ARRAY", items: { type: "STRING" } },
+                                    title: { type: "STRING" },
+                                    subtitle: { type: "STRING" }
+                                }
+                            }
+                        }
+                    }
+                }
+            };
+
+            const result = await fetchWithRetry(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const textResponse = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (!textResponse) throw new Error("Respuesta vacía del modelo");
+            return JSON.parse(textResponse);
+        }
+
+        async function generateBrief() {
+            const topic = document.getElementById('aiTopic').value.trim();
+            const format = document.getElementById('aiFormat').value;
+            const formatText = document.getElementById('aiFormat').options[document.getElementById('aiFormat').selectedIndex].text;
+            
+            if(!topic) { 
+                showToast('❌ Por favor ingresa el "Tema de la Semana"', "error"); 
+                document.getElementById('aiTopic').focus();
+                return; 
+            }
+            
+            // UI States: Mostrar Loader
+            document.getElementById('aiInitial').classList.add('hidden');
+            document.getElementById('briefResult').classList.add('hidden');
+            document.getElementById('aiLoading').classList.remove('hidden');
+            document.getElementById('btnGenerate').disabled = true;
+            document.getElementById('btnGenerate').classList.add('opacity-70', 'cursor-not-allowed');
+            
+            try {
+                // LLAMADA REAL A IA
+                const aiData = await callGemini(topic, format);
+                
+                document.getElementById('aiLoading').classList.add('hidden');
+                document.getElementById('briefResult').classList.remove('hidden');
+                
+                // Actualizar cabecera
+                document.getElementById('briefDate').textContent = new Date().toLocaleDateString('es-ES');
+                document.getElementById('briefTopicTitle').textContent = `Tema: ${topic}`;
+                document.getElementById('briefFormatBadge').textContent = `Formato: ${formatText}`;
+                
+                // Construir piezas dinámicamente según la respuesta JSON
+                const container = document.getElementById('briefPiecesContainer');
+                let htmlContent = "";
+
+                if ((format === 'carrusel' || format === 'completo') && aiData.carrusel?.length > 0) {
+                    let visualHTML = aiData.carrusel.map(s => `<p><strong class="text-slate-900">${s.slideName}:</strong> ${s.visual}</p>`).join('');
+                    let copyHTML = aiData.carrusel.map(s => `<p><strong class="text-brand-700">${s.slideName}:</strong> ${s.copy}</p>`).join('');
+                    
+                    htmlContent += `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden mb-6">
+                        <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider"><i class="fa-solid fa-images mr-2 text-brand-600"></i> Carrusel (IG/FB)</span>
+                        </div>
+                        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Composición Visual Exigida</h4>
+                                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-700 font-medium space-y-3">${visualHTML}</div>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Textos Exactos (Copys)</h4>
+                                <div class="bg-brand-50/50 p-4 rounded-lg border border-brand-100 text-sm text-brand-900 font-medium border-l-4 border-l-brand-500 space-y-3">${copyHTML}</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                if ((format === 'video' || format === 'completo') && aiData.video) {
+                    let visualHTML = aiData.video.visuals?.map(v => `<p><strong class="text-slate-900">Instrucción:</strong> ${v}</p>`).join('') || '';
+                    let scriptHTML = aiData.video.script?.map(s => `<p><strong class="text-brand-700">${s.timestampSegment}:</strong> "${s.text}"</p>`).join('') || '';
+                    
+                    htmlContent += `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden mb-6">
+                        <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider"><i class="fa-solid fa-mobile-screen mr-2 text-brand-purple"></i> Guion Video Vertical</span>
+                        </div>
+                        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Edición y Material Visual</h4>
+                                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-700 font-medium space-y-3">${visualHTML}</div>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Guion Literario (Locución)</h4>
+                                <div class="bg-brand-50/50 p-4 rounded-lg border border-brand-100 text-sm text-brand-900 font-medium border-l-4 border-l-brand-purple space-y-3">${scriptHTML}</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                if ((format === 'linkedin' || format === 'completo') && aiData.linkedin) {
+                    let infoHTML = aiData.linkedin.infographic?.map(i => `<p><strong class="text-slate-900">Estructura:</strong> ${i}</p>`).join('') || '';
+                    let postHTML = aiData.linkedin.post?.map(p => `<p>${p}</p>`).join('') || '';
+                    
+                    htmlContent += `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden mb-6">
+                        <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider"><i class="fa-brands fa-linkedin mr-2 text-blue-700"></i> Post LinkedIn B2B</span>
+                        </div>
+                        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Diseño Infografía</h4>
+                                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-700 font-medium space-y-3">${infoHTML}</div>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Descripción del Post</h4>
+                                <div class="bg-blue-50/50 p-4 rounded-lg border border-blue-100 text-sm text-blue-900 font-medium border-l-4 border-l-blue-600 space-y-3">${postHTML}</div>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                if ((format === 'solitario' || format === 'completo') && aiData.solitario) {
+                    let visualHTML = aiData.solitario.visuals?.map(v => `<p><strong class="text-slate-900">Composición:</strong> ${v}</p>`).join('') || '';
+                    
+                    htmlContent += `
+                    <div class="border border-slate-200 rounded-xl overflow-hidden mb-6">
+                        <div class="bg-slate-100 px-4 py-2 border-b border-slate-200 flex justify-between items-center">
+                            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider"><i class="fa-solid fa-image mr-2 text-brand-500"></i> Post Gráfico Solitario</span>
+                        </div>
+                        <div class="p-5 grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Gráfica Base</h4>
+                                <div class="bg-slate-50 p-4 rounded-lg border border-slate-200 text-sm text-slate-700 font-medium h-full space-y-3">${visualHTML}</div>
+                            </div>
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">Textos Exactos en el Arte</h4>
+                                <div class="bg-brand-50/50 p-4 rounded-lg border border-brand-100 text-sm text-brand-900 font-medium border-l-4 border-l-brand-600 h-full flex flex-col justify-center">
+                                    <p><strong class="text-brand-700">Frase Principal:</strong></p>
+                                    <p class="text-2xl font-black mt-2 mb-6 text-slate-800 uppercase leading-tight">"${aiData.solitario.title || ''}"</p>
+                                    <p><strong class="text-brand-700">Subtítulo:</strong></p>
+                                    <p class="mt-2 font-bold text-slate-700 text-lg">${aiData.solitario.subtitle || ''}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                if(!htmlContent) {
+                    htmlContent = `<div class="p-8 text-center text-slate-500 font-medium border-2 border-dashed border-slate-200 rounded-xl">La IA no pudo estructurar el formato requerido. Intenta de nuevo.</div>`;
+                }
+
+                container.innerHTML = htmlContent;
+                showToast(`Brief estructurado exitosamente con IA.`, "success");
+                
+            } catch (error) {
+                console.error(error);
+                document.getElementById('aiLoading').classList.add('hidden');
+                document.getElementById('aiInitial').classList.remove('hidden');
+                showToast(`Hubo un error al generar con IA. Revisa tu conexión.`, "error");
+            } finally {
+                document.getElementById('btnGenerate').disabled = false;
+                document.getElementById('btnGenerate').classList.remove('opacity-70', 'cursor-not-allowed');
+            }
+        }
+
+        // Exportar HTML a PDF 
+        function exportBriefToPDF() {
+            showToast('Preparando documento PDF...', "success");
+            setTimeout(() => { window.print(); }, 600);
+        }
+
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
